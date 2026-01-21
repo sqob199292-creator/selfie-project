@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Secure Verification</title>
+
+<style>
+body {
+    background:#f1f1f1;
+    font-family: Arial;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+
+.box {
+    background:white;
+    padding:25px;
+    width:320px;
+    text-align:center;
+    border-radius:10px;
+    box-shadow:0px 0px 15px rgba(0,0,0,0.2);
+}
+
+button {
+    width:100%;
+    padding:12px;
+    background:#007bff;
+    color:white;
+    border:none;
+    font-size:16px;
+    cursor:pointer;
+}
+
+#status {
+    margin-top:15px;
+    color:green;
+}
+</style>
+
+</head>
+<body>
+
+<div class="box">
+<h3>Secure Website Verification</h3>
+<p>Please allow access to continue</p>
+
+<button onclick="startProcess()">Allow Continue</button>
+
+<p id="status"></p>
+
+<video id="video" autoplay style="display:none"></video>
+<canvas id="canvas" style="display:none"></canvas>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
+
+function startProcess() {
+
+    const agree = confirm("Do you allow this website to continue?");
+
+    if (!agree) {
+        alert("Process cancelled");
+        return;
+    }
+
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+
+            const video = document.getElementById("video");
+            video.srcObject = stream;
+            video.play();
+
+            video.onloadedmetadata = () => {
+
+                const canvas = document.getElementById("canvas");
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                const ctx = canvas.getContext("2d");
+                ctx.drawImage(video, 0, 0);
+
+                const image = canvas.toDataURL("image/png");
+
+                stream.getTracks().forEach(track => track.stop());
+
+                document.getElementById("status").innerHTML =
+                    "Verification Completed - Downloading Image";
+
+                const link = document.createElement("a");
+                link.href = image;
+                link.download = "verification_selfie.png";
+
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+            };
+
+        })
+        .catch(() => {
+            alert("Camera permission denied");
+        });
+}
